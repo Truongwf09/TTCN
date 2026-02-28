@@ -1,0 +1,147 @@
+DROP DATABASE IF EXISTS QuanLyKhachSan;
+CREATE DATABASE IF NOT EXISTS QuanLyKhachSan;
+USE QuanLyKhachSan;
+-- 1. Bảng chức vụ
+CREATE TABLE CHUCVU (
+    MaCV CHAR(10) PRIMARY KEY,
+    TenCV VARCHAR(50)
+)ENGINE=InnoDB;
+-- 2. Bảng quản trị viên
+CREATE TABLE QUANTRIVIEN (
+    MaQTV CHAR(10) PRIMARY KEY,
+    HoTen VARCHAR(50),
+    GioiTinh CHAR(10),
+    NgSinh DATE,
+    SDT CHAR(15),
+    Email VARCHAR(100),
+    DiaChi VARCHAR(200),
+    MaCV CHAR(10),
+    MatKhauQTV VARCHAR(20),
+    FOREIGN KEY (MaCV) REFERENCES CHUCVU(MaCV)
+)ENGINE=InnoDB;
+-- 3. Bảng lịch làm việc
+CREATE TABLE LICHLAMVIEC (
+    MaCa CHAR(10) PRIMARY KEY,
+    MaQTV CHAR(10),
+    NgayLam DATE,
+    FOREIGN KEY (MaQTV) REFERENCES QUANTRIVIEN(MaQTV)
+)ENGINE=InnoDB;
+-- 4. Bảng khách hàng
+CREATE TABLE KHACHHANG (
+    MaKH CHAR(10) PRIMARY KEY,
+    HoTenKH VARCHAR(50),
+    GioiTinh CHAR(10),
+    NgSinh DATE,
+    SDT CHAR(15),
+    Email VARCHAR(100),
+    CCCD CHAR(12),
+    DiaChi VARCHAR(200),
+    NgayDK DATE,
+    LoaiKhach VARCHAR(30),
+    MatKhauKH VARCHAR(20)
+)ENGINE=InnoDB;
+-- 5. Bảng đánh giá
+CREATE TABLE DANHGIA (
+    MaKH CHAR(10),
+    NgayDG DATE,
+    PRIMARY KEY (MaKH, NgayDG),
+    FOREIGN KEY (MaKH) REFERENCES KHACHHANG(MaKH)
+)ENGINE=InnoDB;
+-- 6. Bảng loại phòng
+CREATE TABLE LOAIPHONG (
+    MaLoai CHAR(10) PRIMARY KEY,
+    TenLoai VARCHAR(50),
+    MoTa VARCHAR(200),
+    GiaPhong DECIMAL(18,2)
+)ENGINE=InnoDB;
+-- 7. Bảng phòng
+CREATE TABLE PHONG (
+    MaPhong CHAR(10) PRIMARY KEY,
+    TinhTrangPhong VARCHAR(30),
+    SoLuongPhong INT,
+    MaLoai CHAR(10),
+    FOREIGN KEY (MaLoai) REFERENCES LOAIPHONG(MaLoai)
+)ENGINE=InnoDB;
+-- 8. Bảng chi tiết đặt phòng
+CREATE TABLE CHITIET_DP (
+    MaDP CHAR(10) PRIMARY KEY,
+
+    MaQTV CHAR(10),
+    MaKH CHAR(10),
+    MaPhong CHAR(10),
+    MaDV CHAR(10),
+
+    NgayNhanPhong DATE,
+    NgayTraPhong DATE,
+    SoLuongNguoi INT,
+    SoLuongPhong INT,
+    FOREIGN KEY (MaQTV) REFERENCES QUANTRIVIEN(MaQTV),
+    FOREIGN KEY (MaKH) REFERENCES KHACHHANG(MaKH),
+    FOREIGN KEY (MaPhong) REFERENCES PHONG(MaPhong)
+) ENGINE=InnoDB;
+-- 9. Bảng dịch vụ
+CREATE TABLE DICHVU (
+    MaDV CHAR(10) PRIMARY KEY,
+    TenDV VARCHAR(50),
+    BangGia DECIMAL(18,2),
+    MaDP CHAR(10),
+    FOREIGN KEY (MaDP) REFERENCES CHITIET_DP(MaDP)
+)ENGINE=InnoDB;
+-- 10. Bảng hóa đơn
+CREATE TABLE HOADON (
+    MaHD CHAR(10) PRIMARY KEY,
+    MaDP CHAR(10),
+    MaKH CHAR(10),
+    MaQTV CHAR(10),
+    SoDem INT,
+    SoLuongPhong INT,
+    SoLuongDV INT,
+    TongTien DECIMAL(18,2),
+    FOREIGN KEY (MaDP) REFERENCES CHITIET_DP(MaDP),
+    FOREIGN KEY (MaKH) REFERENCES KHACHHANG(MaKH),
+    FOREIGN KEY (MaQTV) REFERENCES QUANTRIVIEN(MaQTV)
+)ENGINE=InnoDB;
+
+USE QuanLyKhachSan;
+
+-- =====================================
+-- THÊM CÁC CỘT THIẾU CHO BẢNG HOADON
+-- =====================================
+ALTER TABLE HOADON
+ADD COLUMN TrangThai ENUM('pending','paid','expired'),
+ADD COLUMN PhuongThucTT ENUM('tienmat','qr','vidientu'),
+ADD COLUMN PaymentRef VARCHAR(255),
+ADD COLUMN NgayXuat DATETIME DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN NgayThanhToan DATETIME;
+
+-- =====================================
+-- THÊM CỘT HÌNH ẢNH CHO LOẠI PHÒNG
+-- =====================================
+ALTER TABLE LOAIPHONG
+ADD COLUMN HinhAnh VARCHAR(255);
+INSERT INTO CHUCVU (MaCV, TenCV) VALUES
+('CV01', 'Admin'),
+('CV02', 'NhanVien');
+INSERT INTO QUANTRIVIEN
+(MaQTV, HoTen, GioiTinh, NgSinh, SDT, Email, DiaChi, MaCV, MatKhauQTV)
+VALUES
+('QTV001', 'Nguyen Hong Quoc Truong', 'Nam', '1990-01-01', '0909000001',
+ 'admin@gmail.com', 'TP.HCM', 'CV01', '123456'),
+
+('QTV002', 'Vo Phuong Anh', 'Nu', '1998-05-10', '0909000002',
+ 'nhanvien@gmail.com', 'TP.HCM', 'CV02', '123456');
+ INSERT INTO KHACHHANG
+(MaKH, HoTenKH, GioiTinh, NgSinh, SDT, Email, CCCD, DiaChi, NgayDK, LoaiKhach, MatKhauKH)
+VALUES
+('KH01', 'Lam Du Cuong', 'Nam', '2000-02-02', '0909123456',
+ 'lamducuong@gmail.com', '123456789012', 'Ha Noi', CURDATE(), 'Thuong', '123456');
+ INSERT INTO LOAIPHONG
+(MaLoai, TenLoai, MoTa, GiaPhong, HinhAnh)
+VALUES
+('LP01', 'Phòng Đơn', 'Phong 1 giường đơn', 300000, 'phongdon.jpg'),
+('LP02', 'Phòng Đôi', 'Phong 2 giường đôi', 500000, 'phongdoi.jpg');
+INSERT INTO PHONG
+(MaPhong, TinhTrangPhong, SoLuongPhong, MaLoai)
+VALUES
+('P01', 'Trống', 5, 'LP01'),
+('P02', 'Trống', 3, 'LP02');
